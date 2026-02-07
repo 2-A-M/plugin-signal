@@ -41,7 +41,9 @@ describe("Signal Accounts", () => {
     });
 
     it("should handle non-string input", () => {
-      expect(normalizeAccountId(123 as unknown as string)).toBe(DEFAULT_ACCOUNT_ID);
+      expect(normalizeAccountId(123 as unknown as string)).toBe(
+        DEFAULT_ACCOUNT_ID,
+      );
     });
   });
 
@@ -166,7 +168,9 @@ describe("Signal Accounts", () => {
         getSetting: vi.fn().mockReturnValue(undefined),
       } as unknown as IAgentRuntime;
 
-      expect(resolveDefaultSignalAccountId(mockRuntime)).toBe(DEFAULT_ACCOUNT_ID);
+      expect(resolveDefaultSignalAccountId(mockRuntime)).toBe(
+        DEFAULT_ACCOUNT_ID,
+      );
     });
 
     it("should return first account if default not in list", () => {

@@ -16,7 +16,11 @@ export const listGroups: Action = {
   name: "SIGNAL_LIST_GROUPS",
   similes: ["LIST_SIGNAL_GROUPS", "SHOW_GROUPS", "GET_GROUPS", "SIGNAL_GROUPS"],
   description: "List Signal groups",
-  validate: async (_runtime: IAgentRuntime, message: Memory, _state?: State): Promise<boolean> => {
+  validate: async (
+    _runtime: IAgentRuntime,
+    message: Memory,
+    _state?: State,
+  ): Promise<boolean> => {
     return message.content.source === "signal";
   },
   handler: async (
@@ -24,9 +28,11 @@ export const listGroups: Action = {
     message: Memory,
     _state?: State,
     _options?: HandlerOptions,
-    callback?: HandlerCallback
+    callback?: HandlerCallback,
   ): Promise<ActionResult | undefined> => {
-    const signalService = runtime.getService(SIGNAL_SERVICE_NAME) as SignalService;
+    const signalService = runtime.getService(
+      SIGNAL_SERVICE_NAME,
+    ) as SignalService;
 
     if (!signalService || !signalService.isServiceConnected()) {
       await callback?.({
@@ -62,7 +68,7 @@ export const listGroups: Action = {
         src: "plugin:signal:action:list-groups",
         groupCount: activeGroups.length,
       },
-      "[SIGNAL_LIST_GROUPS] Groups listed"
+      "[SIGNAL_LIST_GROUPS] Groups listed",
     );
 
     await callback?.(response);

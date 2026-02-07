@@ -14,9 +14,18 @@ import { getSignalContactDisplayName, SIGNAL_SERVICE_NAME } from "../types";
 
 export const listContacts: Action = {
   name: "SIGNAL_LIST_CONTACTS",
-  similes: ["LIST_SIGNAL_CONTACTS", "SHOW_CONTACTS", "GET_CONTACTS", "SIGNAL_CONTACTS"],
+  similes: [
+    "LIST_SIGNAL_CONTACTS",
+    "SHOW_CONTACTS",
+    "GET_CONTACTS",
+    "SIGNAL_CONTACTS",
+  ],
   description: "List Signal contacts",
-  validate: async (_runtime: IAgentRuntime, message: Memory, _state?: State): Promise<boolean> => {
+  validate: async (
+    _runtime: IAgentRuntime,
+    message: Memory,
+    _state?: State,
+  ): Promise<boolean> => {
     return message.content.source === "signal";
   },
   handler: async (
@@ -24,9 +33,11 @@ export const listContacts: Action = {
     message: Memory,
     _state?: State,
     _options?: HandlerOptions,
-    callback?: HandlerCallback
+    callback?: HandlerCallback,
   ): Promise<ActionResult | undefined> => {
-    const signalService = runtime.getService(SIGNAL_SERVICE_NAME) as SignalService;
+    const signalService = runtime.getService(
+      SIGNAL_SERVICE_NAME,
+    ) as SignalService;
 
     if (!signalService || !signalService.isServiceConnected()) {
       await callback?.({
@@ -64,7 +75,7 @@ export const listContacts: Action = {
         src: "plugin:signal:action:list-contacts",
         contactCount: activeContacts.length,
       },
-      "[SIGNAL_LIST_CONTACTS] Contacts listed"
+      "[SIGNAL_LIST_CONTACTS] Contacts listed",
     );
 
     await callback?.(response);

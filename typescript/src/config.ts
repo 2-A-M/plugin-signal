@@ -2,62 +2,27 @@
  * Signal plugin configuration types.
  *
  * These types define the configuration schema for the Signal plugin.
+ * Shared base types are imported from @elizaos/core.
  */
 
-// ============================================================
-// Base Configuration Types
-// ============================================================
-
-/** Block streaming coalescing configuration. */
-export type BlockStreamingCoalesceConfig = {
-  minChars?: number;
-  maxChars?: number;
-  idleMs?: number;
-};
-
-/** Heartbeat visibility settings for channels. */
-export type ChannelHeartbeatVisibilityConfig = {
-  /** Show HEARTBEAT_OK acknowledgments in chat (default: false). */
-  showOk?: boolean;
-  /** Show heartbeat alerts with actual content (default: true). */
-  showAlerts?: boolean;
-  /** Emit indicator events for UI status display (default: true). */
-  useIndicator?: boolean;
-};
-
-/** Direct message configuration. */
-export type DmConfig = {
-  historyLimit?: number;
-};
-
-/**
- * Direct message access policy.
- * - "pairing": unknown senders get a pairing code; owner must approve
- * - "allowlist": only allow senders in allowFrom list
- * - "open": allow all inbound DMs (requires allowFrom to include "*")
- * - "disabled": ignore all inbound DMs
- */
-export type DmPolicy = "pairing" | "allowlist" | "open" | "disabled";
-
-/**
- * Group message handling policy.
- * - "open": groups bypass allowlists; mention-gating applies
- * - "disabled": block all group messages
- * - "allowlist": only allow configured groups/channels
- */
-export type GroupPolicy = "open" | "disabled" | "allowlist";
-
-/** Markdown formatting configuration. */
-export type MarkdownConfig = {
-  /** Table rendering mode (off|bullets|code). */
-  tables?: "off" | "bullets" | "code";
-};
+import type {
+  BlockStreamingCoalesceConfig,
+  ChannelHeartbeatVisibilityConfig,
+  DmConfig,
+  DmPolicy,
+  GroupPolicy,
+  MarkdownConfig,
+} from "@elizaos/core";
 
 // ============================================================
 // Reaction Configuration
 // ============================================================
 
-export type SignalReactionNotificationMode = "off" | "own" | "all" | "allowlist";
+export type SignalReactionNotificationMode =
+  | "off"
+  | "own"
+  | "all"
+  | "allowlist";
 export type SignalReactionLevel = "off" | "ack" | "minimal" | "extensive";
 
 // ============================================================

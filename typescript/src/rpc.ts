@@ -72,7 +72,7 @@ function generateId(): string {
 async function fetchWithTimeout(
   url: string,
   init: RequestInit,
-  timeoutMs: number
+  timeoutMs: number,
 ): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -89,7 +89,7 @@ async function fetchWithTimeout(
 export async function signalRpcRequest<T = unknown>(
   method: string,
   params: Record<string, unknown> | undefined,
-  opts: SignalRpcOptions
+  opts: SignalRpcOptions,
 ): Promise<T> {
   const baseUrl = normalizeBaseUrl(opts.baseUrl);
   const id = generateId();
@@ -107,7 +107,7 @@ export async function signalRpcRequest<T = unknown>(
       headers: { "Content-Type": "application/json" },
       body,
     },
-    opts.timeoutMs ?? DEFAULT_TIMEOUT_MS
+    opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
   );
 
   // 201 indicates success with no response body
@@ -135,11 +135,15 @@ export async function signalRpcRequest<T = unknown>(
  */
 export async function signalCheck(
   baseUrl: string,
-  timeoutMs: number = DEFAULT_TIMEOUT_MS
+  timeoutMs: number = DEFAULT_TIMEOUT_MS,
 ): Promise<SignalCheckResult> {
   const normalized = normalizeBaseUrl(baseUrl);
   try {
-    const res = await fetchWithTimeout(`${normalized}/api/v1/check`, { method: "GET" }, timeoutMs);
+    const res = await fetchWithTimeout(
+      `${normalized}/api/v1/check`,
+      { method: "GET" },
+      timeoutMs,
+    );
     if (!res.ok) {
       return { ok: false, status: res.status, error: `HTTP ${res.status}` };
     }
@@ -156,7 +160,9 @@ export async function signalCheck(
 /**
  * Gets the current Signal version from the CLI
  */
-export async function signalGetVersion(opts: SignalRpcOptions): Promise<string> {
+export async function signalGetVersion(
+  opts: SignalRpcOptions,
+): Promise<string> {
   return signalRpcRequest<string>("version", undefined, opts);
 }
 
@@ -164,9 +170,13 @@ export async function signalGetVersion(opts: SignalRpcOptions): Promise<string> 
  * Lists all registered Signal accounts
  */
 export async function signalListAccounts(
-  opts: SignalRpcOptions
+  opts: SignalRpcOptions,
 ): Promise<Array<{ number: string; uuid: string }>> {
-  return signalRpcRequest<Array<{ number: string; uuid: string }>>("listAccounts", undefined, opts);
+  return signalRpcRequest<Array<{ number: string; uuid: string }>>(
+    "listAccounts",
+    undefined,
+    opts,
+  );
 }
 
 /**
@@ -174,7 +184,7 @@ export async function signalListAccounts(
  */
 export async function signalListContacts(
   account: string,
-  opts: SignalRpcOptions
+  opts: SignalRpcOptions,
 ): Promise<
   Array<{
     number: string;
@@ -192,7 +202,7 @@ export async function signalListContacts(
  */
 export async function signalListGroups(
   account: string,
-  opts: SignalRpcOptions
+  opts: SignalRpcOptions,
 ): Promise<
   Array<{
     id: string;
@@ -218,7 +228,7 @@ export async function signalSend(
     attachments?: string[];
     quote?: { timestamp: number; author: string };
   },
-  opts: SignalRpcOptions
+  opts: SignalRpcOptions,
 ): Promise<{ timestamp: number }> {
   return signalRpcRequest("send", params, opts);
 }
@@ -236,7 +246,7 @@ export async function signalSendReaction(
     targetTimestamp: number;
     remove?: boolean;
   },
-  opts: SignalRpcOptions
+  opts: SignalRpcOptions,
 ): Promise<void> {
   return signalRpcRequest("sendReaction", params, opts);
 }
@@ -251,7 +261,7 @@ export async function signalSendTyping(
     groupId?: string;
     stop?: boolean;
   },
-  opts: SignalRpcOptions
+  opts: SignalRpcOptions,
 ): Promise<void> {
   return signalRpcRequest("sendTyping", params, opts);
 }
@@ -265,7 +275,7 @@ export async function signalSendReadReceipt(
     recipient: string;
     targetTimestamp: number;
   },
-  opts: SignalRpcOptions
+  opts: SignalRpcOptions,
 ): Promise<void> {
   return signalRpcRequest("sendReadReceipt", params, opts);
 }
@@ -292,7 +302,9 @@ export async function streamSignalEvents(params: {
   });
 
   if (!res.ok || !res.body) {
-    throw new Error(`Signal SSE failed (${res.status} ${res.statusText || "error"})`);
+    throw new Error(
+      `Signal SSE failed (${res.status} ${res.statusText || "error"})`,
+    );
   }
 
   const reader = res.body.getReader();
@@ -357,7 +369,9 @@ export async function streamSignalEvents(params: {
       if (field === "event") {
         currentEvent.event = value;
       } else if (field === "data") {
-        currentEvent.data = currentEvent.data ? `${currentEvent.data}\n${value}` : value;
+        currentEvent.data = currentEvent.data
+          ? `${currentEvent.data}\n${value}`
+          : value;
       } else if (field === "id") {
         currentEvent.id = value;
       }
@@ -427,7 +441,9 @@ export function createSignalEventStream(params: {
       if (error instanceof Error && error.name === "AbortError") {
         return;
       }
-      params.onError?.(error instanceof Error ? error : new Error(String(error)));
+      params.onError?.(
+        error instanceof Error ? error : new Error(String(error)),
+      );
     } finally {
       params.onDisconnect?.();
     }

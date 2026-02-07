@@ -40,9 +40,18 @@ Only respond with the JSON object, no other text.`;
 
 export const sendReaction: Action = {
   name: "SIGNAL_SEND_REACTION",
-  similes: ["REACT_SIGNAL", "SIGNAL_REACT", "ADD_SIGNAL_REACTION", "SIGNAL_EMOJI"],
+  similes: [
+    "REACT_SIGNAL",
+    "SIGNAL_REACT",
+    "ADD_SIGNAL_REACTION",
+    "SIGNAL_EMOJI",
+  ],
   description: "React to a Signal message with an emoji",
-  validate: async (_runtime: IAgentRuntime, message: Memory, _state?: State): Promise<boolean> => {
+  validate: async (
+    _runtime: IAgentRuntime,
+    message: Memory,
+    _state?: State,
+  ): Promise<boolean> => {
     return message.content.source === "signal";
   },
   handler: async (
@@ -50,9 +59,11 @@ export const sendReaction: Action = {
     message: Memory,
     state?: State,
     _options?: HandlerOptions,
-    callback?: HandlerCallback
+    callback?: HandlerCallback,
   ): Promise<ActionResult | undefined> => {
-    const signalService = runtime.getService(SIGNAL_SERVICE_NAME) as SignalService;
+    const signalService = runtime.getService(
+      SIGNAL_SERVICE_NAME,
+    ) as SignalService;
 
     if (!signalService || !signalService.isServiceConnected()) {
       await callback?.({
@@ -117,14 +128,14 @@ export const sendReaction: Action = {
         recipient,
         reactionInfo.emoji,
         reactionInfo.targetTimestamp,
-        reactionInfo.targetAuthor
+        reactionInfo.targetAuthor,
       );
     } else {
       await signalService.sendReaction(
         recipient,
         reactionInfo.emoji,
         reactionInfo.targetTimestamp,
-        reactionInfo.targetAuthor
+        reactionInfo.targetAuthor,
       );
     }
 

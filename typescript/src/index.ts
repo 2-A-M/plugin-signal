@@ -16,7 +16,8 @@ import { normalizeE164 } from "./types";
 
 const signalPlugin: Plugin = {
   name: "signal",
-  description: "Signal messaging integration plugin for ElizaOS with end-to-end encryption",
+  description:
+    "Signal messaging integration plugin for ElizaOS with end-to-end encryption",
   services: [SignalService],
   actions: [sendMessage, sendReaction, listContacts, listGroups],
   providers: [conversationStateProvider],
@@ -24,7 +25,9 @@ const signalPlugin: Plugin = {
     const accountNumber = runtime.getSetting("SIGNAL_ACCOUNT_NUMBER") as string;
     const httpUrl = runtime.getSetting("SIGNAL_HTTP_URL") as string;
     const cliPath = runtime.getSetting("SIGNAL_CLI_PATH") as string;
-    const ignoreGroups = runtime.getSetting("SIGNAL_SHOULD_IGNORE_GROUP_MESSAGES") as string;
+    const ignoreGroups = runtime.getSetting(
+      "SIGNAL_SHOULD_IGNORE_GROUP_MESSAGES",
+    ) as string;
 
     // Log configuration status
     const maskNumber = (number: string | undefined): string => {
@@ -44,13 +47,13 @@ const signalPlugin: Plugin = {
           ignoreGroups: ignoreGroups || "false",
         },
       },
-      "Signal plugin initializing"
+      "Signal plugin initializing",
     );
 
     if (!accountNumber || accountNumber.trim() === "") {
       logger.warn(
         { src: "plugin:signal", agentId: runtime.agentId },
-        "SIGNAL_ACCOUNT_NUMBER not provided - Signal plugin is loaded but will not be functional"
+        "SIGNAL_ACCOUNT_NUMBER not provided - Signal plugin is loaded but will not be functional",
       );
       return;
     }
@@ -59,7 +62,7 @@ const signalPlugin: Plugin = {
     if (!normalizedNumber) {
       logger.error(
         { src: "plugin:signal", agentId: runtime.agentId, accountNumber },
-        "SIGNAL_ACCOUNT_NUMBER is not a valid E.164 phone number"
+        "SIGNAL_ACCOUNT_NUMBER is not a valid E.164 phone number",
       );
       return;
     }
@@ -67,14 +70,14 @@ const signalPlugin: Plugin = {
     if (!httpUrl && !cliPath) {
       logger.warn(
         { src: "plugin:signal", agentId: runtime.agentId },
-        "Neither SIGNAL_HTTP_URL nor SIGNAL_CLI_PATH provided - Signal plugin will not be able to communicate"
+        "Neither SIGNAL_HTTP_URL nor SIGNAL_CLI_PATH provided - Signal plugin will not be able to communicate",
       );
       return;
     }
 
     logger.info(
       { src: "plugin:signal", agentId: runtime.agentId },
-      "Signal plugin configuration validated successfully"
+      "Signal plugin configuration validated successfully",
     );
   },
 };

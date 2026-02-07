@@ -1,6 +1,6 @@
 {
   "name": "@elizaos/plugin-signal-root",
-  "version": "2.0.0-alpha.3",
+  "version": "2.0.0-alpha",
   "description": "Signal messaging integration plugin for ElizaOS agents",
   "type": "module",
   "main": "typescript/dist/index.js",
@@ -50,7 +50,7 @@
     "typecheck:rust": "test -d rust && cd rust && cargo check || echo 'Rust typecheck skipped'"
   },
   "dependencies": {
-    "@elizaos/core": "workspace:*",
+    "@elizaos/core": "next",
     "zod": "^4.3.6"
   },
   "devDependencies": {

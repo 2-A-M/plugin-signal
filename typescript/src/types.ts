@@ -1,4 +1,9 @@
-import type { Character, EventPayload, MessagePayload, WorldPayload } from "@elizaos/core";
+import type {
+  Character,
+  EventPayload,
+  MessagePayload,
+  WorldPayload,
+} from "@elizaos/core";
 
 /**
  * Signal-specific event types
@@ -143,7 +148,7 @@ export interface SignalMessageSendOptions {
 export class SignalPluginError extends Error {
   constructor(
     message: string,
-    public readonly code: string
+    public readonly code: string,
   ) {
     super(message);
     this.name = "SignalPluginError";
@@ -174,7 +179,7 @@ export class SignalConfigurationError extends SignalPluginError {
 export class SignalApiError extends SignalPluginError {
   constructor(
     message: string,
-    public readonly apiErrorCode: string | undefined
+    public readonly apiErrorCode: string | undefined,
   ) {
     super(message, "API_ERROR");
     this.name = "SignalApiError";
@@ -227,7 +232,9 @@ export function isValidGroupId(id: string): boolean {
  * Validates a Signal UUID format
  */
 export function isValidUuid(uuid: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uuid);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    uuid,
+  );
 }
 
 /**
