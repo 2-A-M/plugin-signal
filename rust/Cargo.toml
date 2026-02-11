@@ -1,12 +1,14 @@
 [package]
 name = "elizaos-plugin-signal"
-version = "2.0.0-alpha.1"
+version = "2.0.0"
 edition = "2021"
 description = "Signal messaging integration plugin for ElizaOS agents"
 license = "MIT"
 repository = "https://github.com/elizaos-plugins/plugin-signal"
 keywords = ["elizaos", "plugin", "signal", "messaging", "encrypted"]
 categories = ["network-programming", "cryptography"]
+
+include = ["src/**/*", "Cargo.toml", "README.md", "LICENSE"]
 
 [lib]
 name = "elizaos_plugin_signal"
