@@ -18,7 +18,7 @@ type MessageService = {
   handleMessage: (
     runtime: IAgentRuntime,
     message: Memory,
-    callback: HandlerCallback,
+    callback: HandlerCallback
   ) => Promise<void>;
 };
 
@@ -52,13 +52,13 @@ import {
 class SignalApiClient {
   constructor(
     private baseUrl: string,
-    private accountNumber: string,
+    private accountNumber: string
   ) {}
 
   private async request<T>(
     method: string,
     endpoint: string,
-    body?: Record<string, unknown>,
+    body?: Record<string, unknown>
   ): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
     const options: RequestInit = {
@@ -86,7 +86,7 @@ class SignalApiClient {
   async sendMessage(
     recipient: string,
     message: string,
-    options?: SignalMessageSendOptions,
+    options?: SignalMessageSendOptions
   ): Promise<{ timestamp: number }> {
     const body: Record<string, unknown> = {
       message,
@@ -109,7 +109,7 @@ class SignalApiClient {
   async sendGroupMessage(
     groupId: string,
     message: string,
-    options?: SignalMessageSendOptions,
+    options?: SignalMessageSendOptions
   ): Promise<{ timestamp: number }> {
     const body: Record<string, unknown> = {
       message,
@@ -129,7 +129,7 @@ class SignalApiClient {
     emoji: string,
     targetTimestamp: number,
     targetAuthor: string,
-    remove = false,
+    remove = false
   ): Promise<void> {
     await this.request("POST", `/v1/reactions/${this.accountNumber}`, {
       recipient,
@@ -143,16 +143,13 @@ class SignalApiClient {
   async getContacts(): Promise<SignalContact[]> {
     const result = await this.request<{ contacts: SignalContact[] }>(
       "GET",
-      `/v1/contacts/${this.accountNumber}`,
+      `/v1/contacts/${this.accountNumber}`
     );
     return result.contacts || [];
   }
 
   async getGroups(): Promise<SignalGroup[]> {
-    const result = await this.request<SignalGroup[]>(
-      "GET",
-      `/v1/groups/${this.accountNumber}`,
-    );
+    const result = await this.request<SignalGroup[]>("GET", `/v1/groups/${this.accountNumber}`);
     return result || [];
   }
 
@@ -162,10 +159,7 @@ class SignalApiClient {
   }
 
   async receive(): Promise<SignalMessage[]> {
-    const result = await this.request<SignalMessage[]>(
-      "GET",
-      `/v1/receive/${this.accountNumber}`,
-    );
+    const result = await this.request<SignalMessage[]>("GET", `/v1/receive/${this.accountNumber}`);
     return result || [];
   }
 
@@ -194,15 +188,11 @@ class SignalApiClient {
 
   async trustIdentity(
     number: string,
-    trustLevel: "TRUSTED_VERIFIED" | "TRUSTED_UNVERIFIED" | "UNTRUSTED",
+    trustLevel: "TRUSTED_VERIFIED" | "TRUSTED_UNVERIFIED" | "UNTRUSTED"
   ): Promise<void> {
-    await this.request(
-      "PUT",
-      `/v1/identities/${this.accountNumber}/trust/${number}`,
-      {
-        trust_level: trustLevel,
-      },
-    );
+    await this.request("PUT", `/v1/identities/${this.accountNumber}/trust/${number}`, {
+      trust_level: trustLevel,
+    });
   }
 }
 
@@ -211,8 +201,7 @@ class SignalApiClient {
  */
 export class SignalService extends Service implements ISignalService {
   static serviceType: string = SIGNAL_SERVICE_NAME;
-  capabilityDescription =
-    "The agent is able to send and receive messages on Signal";
+  capabilityDescription = "The agent is able to send and receive messages on Signal";
 
   async stop(): Promise<void> {
     await this.shutdown();
@@ -245,13 +234,10 @@ export class SignalService extends Service implements ISignalService {
   }
 
   private loadSettings(): SignalSettings {
-    const ignoreGroups = this.runtime.getSetting(
-      "SIGNAL_SHOULD_IGNORE_GROUP_MESSAGES",
-    );
+    const ignoreGroups = this.runtime.getSetting("SIGNAL_SHOULD_IGNORE_GROUP_MESSAGES");
 
     return {
-      shouldIgnoreGroupMessages:
-        ignoreGroups === "true" || ignoreGroups === true,
+      shouldIgnoreGroupMessages: ignoreGroups === "true" || ignoreGroups === true,
       allowedGroups: undefined,
       blockedNumbers: undefined,
     };
@@ -266,7 +252,7 @@ export class SignalService extends Service implements ISignalService {
     if (!accountNumber) {
       runtime.logger.warn(
         { src: "plugin:signal", agentId: runtime.agentId },
-        "SIGNAL_ACCOUNT_NUMBER not provided, Signal service will not start",
+        "SIGNAL_ACCOUNT_NUMBER not provided, Signal service will not start"
       );
       return service;
     }
@@ -275,7 +261,7 @@ export class SignalService extends Service implements ISignalService {
     if (!normalizedNumber) {
       runtime.logger.error(
         { src: "plugin:signal", agentId: runtime.agentId, accountNumber },
-        "Invalid SIGNAL_ACCOUNT_NUMBER format",
+        "Invalid SIGNAL_ACCOUNT_NUMBER format"
       );
       return service;
     }
@@ -288,20 +274,11 @@ export class SignalService extends Service implements ISignalService {
     } else {
       runtime.logger.warn(
         { src: "plugin:signal", agentId: runtime.agentId },
-        "SIGNAL_HTTP_URL not provided, Signal service will not be able to communicate",
+        "SIGNAL_HTTP_URL not provided, Signal service will not be able to communicate"
       );
     }
 
     return service;
-  }
-
-  static async stop(runtime: IAgentRuntime): Promise<void> {
-    const service = runtime.getService(SIGNAL_SERVICE_NAME) as
-      | SignalService
-      | undefined;
-    if (service) {
-      await service.shutdown();
-    }
   }
 
   private async initialize(): Promise<void> {
@@ -313,7 +290,7 @@ export class SignalService extends Service implements ISignalService {
         agentId: this.runtime.agentId,
         accountNumber: this.accountNumber,
       },
-      "Initializing Signal service",
+      "Initializing Signal service"
     );
 
     // Test connection by getting contacts
@@ -324,7 +301,7 @@ export class SignalService extends Service implements ISignalService {
         agentId: this.runtime.agentId,
         contactCount: contacts.length,
       },
-      "Signal service connected",
+      "Signal service connected"
     );
 
     // Cache contacts
@@ -351,7 +328,7 @@ export class SignalService extends Service implements ISignalService {
 
     this.runtime.logger.info(
       { src: "plugin:signal", agentId: this.runtime.agentId },
-      "Signal service stopped",
+      "Signal service stopped"
     );
   }
 
@@ -436,11 +413,9 @@ export class SignalService extends Service implements ISignalService {
     memory: Memory,
     room: Room,
     sender: string,
-    groupId?: string,
+    groupId?: string
   ): Promise<void> {
-    const callback: HandlerCallback = async (
-      response: Content,
-    ): Promise<Memory[]> => {
+    const callback: HandlerCallback = async (response: Content): Promise<Memory[]> => {
       if (groupId) {
         await this.sendGroupMessage(groupId, response.text || "");
       } else {
@@ -477,17 +452,13 @@ export class SignalService extends Service implements ISignalService {
     }
   }
 
-  private async buildMemoryFromMessage(
-    msg: SignalMessage,
-  ): Promise<Memory | null> {
+  private async buildMemoryFromMessage(msg: SignalMessage): Promise<Memory | null> {
     const roomId = await this.getRoomId(msg.sender, msg.groupId);
     const entityId = this.getEntityId(msg.sender);
 
     // Get contact info for display name
     const contact = this.contactCache.get(msg.sender);
-    const displayName = contact
-      ? getSignalContactDisplayName(contact)
-      : msg.sender;
+    const displayName = contact ? getSignalContactDisplayName(contact) : msg.sender;
 
     // Extract media from attachments
     const media: Media[] = msg.attachments.map((att) => ({
@@ -525,10 +496,7 @@ export class SignalService extends Service implements ISignalService {
     return stringToUuid(`signal-user-${number}`);
   }
 
-  private async ensureRoomExists(
-    sender: string,
-    groupId?: string,
-  ): Promise<Room> {
+  private async ensureRoomExists(sender: string, groupId?: string): Promise<Room> {
     const roomId = await this.getRoomId(sender, groupId);
 
     const existingRoom = await this.runtime.getRoom(roomId);
@@ -566,7 +534,7 @@ export class SignalService extends Service implements ISignalService {
   async sendMessage(
     recipient: string,
     text: string,
-    options?: SignalMessageSendOptions,
+    options?: SignalMessageSendOptions
   ): Promise<{ timestamp: number }> {
     if (!this.client) {
       throw new Error("Signal client not initialized");
@@ -583,11 +551,7 @@ export class SignalService extends Service implements ISignalService {
     let lastTimestamp = 0;
 
     for (const msg of messages) {
-      const result = await this.client.sendMessage(
-        normalizedRecipient,
-        msg,
-        options,
-      );
+      const result = await this.client.sendMessage(normalizedRecipient, msg, options);
       lastTimestamp = result.timestamp;
     }
 
@@ -597,7 +561,7 @@ export class SignalService extends Service implements ISignalService {
   async sendGroupMessage(
     groupId: string,
     text: string,
-    options?: SignalMessageSendOptions,
+    options?: SignalMessageSendOptions
   ): Promise<{ timestamp: number }> {
     if (!this.client) {
       throw new Error("Signal client not initialized");
@@ -619,37 +583,26 @@ export class SignalService extends Service implements ISignalService {
     recipient: string,
     emoji: string,
     targetTimestamp: number,
-    targetAuthor: string,
+    targetAuthor: string
   ): Promise<void> {
     if (!this.client) {
       throw new Error("Signal client not initialized");
     }
 
-    await this.client.sendReaction(
-      recipient,
-      emoji,
-      targetTimestamp,
-      targetAuthor,
-    );
+    await this.client.sendReaction(recipient, emoji, targetTimestamp, targetAuthor);
   }
 
   async removeReaction(
     recipient: string,
     emoji: string,
     targetTimestamp: number,
-    targetAuthor: string,
+    targetAuthor: string
   ): Promise<void> {
     if (!this.client) {
       throw new Error("Signal client not initialized");
     }
 
-    await this.client.sendReaction(
-      recipient,
-      emoji,
-      targetTimestamp,
-      targetAuthor,
-      true,
-    );
+    await this.client.sendReaction(recipient, emoji, targetTimestamp, targetAuthor, true);
   }
 
   async getContacts(): Promise<SignalContact[]> {
@@ -721,10 +674,7 @@ export class SignalService extends Service implements ISignalService {
 
       let splitIndex = MAX_SIGNAL_MESSAGE_LENGTH;
 
-      const lastNewline = remaining.lastIndexOf(
-        "\n",
-        MAX_SIGNAL_MESSAGE_LENGTH,
-      );
+      const lastNewline = remaining.lastIndexOf("\n", MAX_SIGNAL_MESSAGE_LENGTH);
       if (lastNewline > MAX_SIGNAL_MESSAGE_LENGTH / 2) {
         splitIndex = lastNewline + 1;
       } else {

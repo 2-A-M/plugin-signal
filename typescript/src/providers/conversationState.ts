@@ -7,8 +7,7 @@ import { getSignalContactDisplayName, ServiceType } from "../types";
  */
 export const conversationStateProvider: Provider = {
   name: "signalConversationState",
-  description:
-    "Provides information about the current Signal conversation context",
+  description: "Provides information about the current Signal conversation context",
   get: async (runtime: IAgentRuntime, message: Memory, state: State) => {
     const room = state.data?.room ?? (await runtime.getRoom(message.roomId));
     if (!room) {
@@ -37,9 +36,7 @@ export const conversationStateProvider: Provider = {
     let groupName = "";
     const channelId = room.channelId ?? "";
 
-    const signalService = runtime.getService(
-      ServiceType.SIGNAL,
-    ) as SignalService;
+    const signalService = runtime.getService(ServiceType.SIGNAL) as SignalService;
     if (!signalService || !signalService.isServiceConnected()) {
       return {
         data: {
@@ -72,9 +69,7 @@ export const conversationStateProvider: Provider = {
     } else {
       conversationType = "DM";
       const contact = signalService.getContact(channelId);
-      contactName = contact
-        ? String(getSignalContactDisplayName(contact))
-        : senderName;
+      contactName = contact ? String(getSignalContactDisplayName(contact)) : senderName;
 
       responseText = `${agentName} is currently in a direct message conversation with ${contactName} on Signal.`;
       responseText += `\n${agentName} should engage naturally in conversation, responding to messages addressed to them.`;

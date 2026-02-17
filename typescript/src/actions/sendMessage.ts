@@ -36,18 +36,9 @@ Only respond with the JSON object, no other text.`;
 
 export const sendMessage: Action = {
   name: "SIGNAL_SEND_MESSAGE",
-  similes: [
-    "SEND_SIGNAL_MESSAGE",
-    "TEXT_SIGNAL",
-    "MESSAGE_SIGNAL",
-    "SIGNAL_TEXT",
-  ],
+  similes: ["SEND_SIGNAL_MESSAGE", "TEXT_SIGNAL", "MESSAGE_SIGNAL", "SIGNAL_TEXT"],
   description: "Send a message to a Signal contact or group",
-  validate: async (
-    _runtime: IAgentRuntime,
-    message: Memory,
-    _state?: State,
-  ): Promise<boolean> => {
+  validate: async (_runtime: IAgentRuntime, message: Memory, _state?: State): Promise<boolean> => {
     return message.content.source === "signal";
   },
   handler: async (
@@ -55,11 +46,9 @@ export const sendMessage: Action = {
     message: Memory,
     state?: State,
     _options?: HandlerOptions,
-    callback?: HandlerCallback,
+    callback?: HandlerCallback
   ): Promise<ActionResult | undefined> => {
-    const signalService = runtime.getService(
-      SIGNAL_SERVICE_NAME,
-    ) as SignalService;
+    const signalService = runtime.getService(SIGNAL_SERVICE_NAME) as SignalService;
 
     if (!signalService || !signalService.isServiceConnected()) {
       await callback?.({
@@ -90,9 +79,7 @@ export const sendMessage: Action = {
       if (parsedResponse?.text) {
         messageInfo = {
           text: String(parsedResponse.text),
-          recipient: parsedResponse.recipient
-            ? String(parsedResponse.recipient)
-            : "current",
+          recipient: parsedResponse.recipient ? String(parsedResponse.recipient) : "current",
         };
         break;
       }
@@ -132,15 +119,9 @@ export const sendMessage: Action = {
 
     let result: { timestamp: number };
     if (isGroup || isValidGroupId(targetRecipient)) {
-      result = await signalService.sendGroupMessage(
-        targetRecipient,
-        messageInfo.text,
-      );
+      result = await signalService.sendGroupMessage(targetRecipient, messageInfo.text);
     } else {
-      result = await signalService.sendMessage(
-        targetRecipient,
-        messageInfo.text,
-      );
+      result = await signalService.sendMessage(targetRecipient, messageInfo.text);
     }
 
     const response: Content = {
@@ -154,7 +135,7 @@ export const sendMessage: Action = {
         timestamp: result.timestamp,
         recipient: targetRecipient,
       },
-      "[SIGNAL_SEND_MESSAGE] Message sent successfully",
+      "[SIGNAL_SEND_MESSAGE] Message sent successfully"
     );
 
     await callback?.(response);

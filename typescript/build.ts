@@ -18,7 +18,7 @@ const proc = Bun.spawn(
     cwd: import.meta.dir,
     stdout: "inherit",
     stderr: "inherit",
-  },
+  }
 );
 
 await proc.exited;

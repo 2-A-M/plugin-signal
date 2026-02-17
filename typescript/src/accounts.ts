@@ -34,11 +34,7 @@ export interface SignalGroupConfig {
 /**
  * Reaction notification mode
  */
-export type SignalReactionNotificationMode =
-  | "off"
-  | "own"
-  | "all"
-  | "allowlist";
+export type SignalReactionNotificationMode = "off" | "own" | "all" | "allowlist";
 
 /**
  * Configuration for a single Signal account
@@ -119,9 +115,7 @@ export function normalizeAccountId(accountId?: string | null): string {
 /**
  * Gets the multi-account configuration from runtime settings
  */
-export function getMultiAccountConfig(
-  runtime: IAgentRuntime,
-): SignalMultiAccountConfig {
+export function getMultiAccountConfig(runtime: IAgentRuntime): SignalMultiAccountConfig {
   const characterSignal = runtime.character?.settings?.signal as
     | SignalMultiAccountConfig
     | undefined;
@@ -169,7 +163,7 @@ export function resolveDefaultSignalAccountId(runtime: IAgentRuntime): string {
  */
 function getAccountConfig(
   runtime: IAgentRuntime,
-  accountId: string,
+  accountId: string
 ): SignalAccountConfig | undefined {
   const config = getMultiAccountConfig(runtime);
   const accounts = config.accounts;
@@ -185,35 +179,24 @@ function getAccountConfig(
  * Removes undefined values from an object to prevent them from overwriting during spread
  */
 function filterDefined<T extends object>(obj: T): Partial<T> {
-  return Object.fromEntries(
-    Object.entries(obj).filter(([, v]) => v !== undefined),
-  ) as Partial<T>;
+  return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as Partial<T>;
 }
 
 /**
  * Merges base configuration with account-specific overrides
  */
-function mergeSignalAccountConfig(
-  runtime: IAgentRuntime,
-  accountId: string,
-): SignalAccountConfig {
+function mergeSignalAccountConfig(runtime: IAgentRuntime, accountId: string): SignalAccountConfig {
   const multiConfig = getMultiAccountConfig(runtime);
   const { accounts: _ignored, ...baseConfig } = multiConfig;
   const accountConfig = getAccountConfig(runtime, accountId) ?? {};
 
   // Get environment/runtime settings for the base config
-  const envAccount = runtime.getSetting("SIGNAL_ACCOUNT_NUMBER") as
+  const envAccount = runtime.getSetting("SIGNAL_ACCOUNT_NUMBER") as string | undefined;
+  const envHttpUrl = runtime.getSetting("SIGNAL_HTTP_URL") as string | undefined;
+  const envCliPath = runtime.getSetting("SIGNAL_CLI_PATH") as string | undefined;
+  const envIgnoreGroups = runtime.getSetting("SIGNAL_SHOULD_IGNORE_GROUP_MESSAGES") as
     | string
     | undefined;
-  const envHttpUrl = runtime.getSetting("SIGNAL_HTTP_URL") as
-    | string
-    | undefined;
-  const envCliPath = runtime.getSetting("SIGNAL_CLI_PATH") as
-    | string
-    | undefined;
-  const envIgnoreGroups = runtime.getSetting(
-    "SIGNAL_SHOULD_IGNORE_GROUP_MESSAGES",
-  ) as string | undefined;
 
   const envConfig: SignalAccountConfig = {
     account: envAccount || undefined,
@@ -248,7 +231,7 @@ function resolveBaseUrl(config: SignalAccountConfig): string {
  */
 export function resolveSignalAccount(
   runtime: IAgentRuntime,
-  accountId?: string | null,
+  accountId?: string | null
 ): ResolvedSignalAccount {
   const normalizedAccountId = normalizeAccountId(accountId);
   const multiConfig = getMultiAccountConfig(runtime);
@@ -267,7 +250,7 @@ export function resolveSignalAccount(
       merged.cliPath?.trim() ||
       merged.httpHost?.trim() ||
       typeof merged.httpPort === "number" ||
-      typeof merged.autoStart === "boolean",
+      typeof merged.autoStart === "boolean"
   );
 
   return {
@@ -284,9 +267,7 @@ export function resolveSignalAccount(
 /**
  * Lists all enabled Signal accounts
  */
-export function listEnabledSignalAccounts(
-  runtime: IAgentRuntime,
-): ResolvedSignalAccount[] {
+export function listEnabledSignalAccounts(runtime: IAgentRuntime): ResolvedSignalAccount[] {
   return listSignalAccountIds(runtime)
     .map((accountId) => resolveSignalAccount(runtime, accountId))
     .filter((account) => account.enabled && account.configured);

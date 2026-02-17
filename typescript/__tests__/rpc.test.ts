@@ -1,13 +1,4 @@
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createSignalEventStream,
   normalizeBaseUrl,
@@ -54,21 +45,15 @@ describe("Signal RPC", () => {
     });
 
     it("should throw for whitespace-only URL", () => {
-      expect(() => normalizeBaseUrl("   ")).toThrow(
-        "Signal base URL is required",
-      );
+      expect(() => normalizeBaseUrl("   ")).toThrow("Signal base URL is required");
     });
 
     it("should preserve http:// prefix", () => {
-      expect(normalizeBaseUrl("http://localhost:8080")).toBe(
-        "http://localhost:8080",
-      );
+      expect(normalizeBaseUrl("http://localhost:8080")).toBe("http://localhost:8080");
     });
 
     it("should preserve https:// prefix", () => {
-      expect(normalizeBaseUrl("https://signal.example.com")).toBe(
-        "https://signal.example.com",
-      );
+      expect(normalizeBaseUrl("https://signal.example.com")).toBe("https://signal.example.com");
     });
 
     it("should add http:// prefix when missing", () => {
@@ -76,27 +61,17 @@ describe("Signal RPC", () => {
     });
 
     it("should remove trailing slashes", () => {
-      expect(normalizeBaseUrl("http://localhost:8080/")).toBe(
-        "http://localhost:8080",
-      );
-      expect(normalizeBaseUrl("http://localhost:8080///")).toBe(
-        "http://localhost:8080",
-      );
+      expect(normalizeBaseUrl("http://localhost:8080/")).toBe("http://localhost:8080");
+      expect(normalizeBaseUrl("http://localhost:8080///")).toBe("http://localhost:8080");
     });
 
     it("should trim whitespace", () => {
-      expect(normalizeBaseUrl("  http://localhost:8080  ")).toBe(
-        "http://localhost:8080",
-      );
+      expect(normalizeBaseUrl("  http://localhost:8080  ")).toBe("http://localhost:8080");
     });
 
     it("should handle case-insensitive protocol", () => {
-      expect(normalizeBaseUrl("HTTP://localhost:8080")).toBe(
-        "HTTP://localhost:8080",
-      );
-      expect(normalizeBaseUrl("HTTPS://localhost:8080")).toBe(
-        "HTTPS://localhost:8080",
-      );
+      expect(normalizeBaseUrl("HTTP://localhost:8080")).toBe("HTTP://localhost:8080");
+      expect(normalizeBaseUrl("HTTPS://localhost:8080")).toBe("HTTPS://localhost:8080");
     });
   });
 
@@ -105,15 +80,13 @@ describe("Signal RPC", () => {
       mockFetch.mockResolvedValueOnce({
         status: 200,
         text: () =>
-          Promise.resolve(
-            JSON.stringify({ jsonrpc: "2.0", result: { ok: true }, id: "1" }),
-          ),
+          Promise.resolve(JSON.stringify({ jsonrpc: "2.0", result: { ok: true }, id: "1" })),
       });
 
       await signalRpcRequest(
         "testMethod",
         { param1: "value1" },
-        { baseUrl: "http://localhost:8080" },
+        { baseUrl: "http://localhost:8080" }
       );
 
       expect(mockFetch).toHaveBeenCalledTimes(1);
@@ -134,11 +107,7 @@ describe("Signal RPC", () => {
         status: 201,
       });
 
-      const result = await signalRpcRequest(
-        "send",
-        {},
-        { baseUrl: "http://localhost:8080" },
-      );
+      const result = await signalRpcRequest("send", {}, { baseUrl: "http://localhost:8080" });
       expect(result).toBeUndefined();
     });
 
@@ -151,15 +120,13 @@ describe("Signal RPC", () => {
               jsonrpc: "2.0",
               result: { version: "1.0.0" },
               id: "1",
-            }),
+            })
           ),
       });
 
-      const result = await signalRpcRequest<{ version: string }>(
-        "version",
-        undefined,
-        { baseUrl: "http://localhost:8080" },
-      );
+      const result = await signalRpcRequest<{ version: string }>("version", undefined, {
+        baseUrl: "http://localhost:8080",
+      });
       expect(result).toEqual({ version: "1.0.0" });
     });
 
@@ -172,7 +139,7 @@ describe("Signal RPC", () => {
       await expect(
         signalRpcRequest("test", undefined, {
           baseUrl: "http://localhost:8080",
-        }),
+        })
       ).rejects.toThrow("Signal RPC empty response");
     });
 
@@ -185,14 +152,14 @@ describe("Signal RPC", () => {
               jsonrpc: "2.0",
               error: { code: -32600, message: "Invalid Request" },
               id: "1",
-            }),
+            })
           ),
       });
 
       await expect(
         signalRpcRequest("test", undefined, {
           baseUrl: "http://localhost:8080",
-        }),
+        })
       ).rejects.toThrow("Signal RPC -32600: Invalid Request");
     });
 
@@ -204,7 +171,7 @@ describe("Signal RPC", () => {
       await expect(
         signalRpcRequest("test", undefined, {
           baseUrl: "http://localhost:8080",
-        }),
+        })
       ).rejects.toThrow("Aborted");
     });
   });
@@ -429,7 +396,7 @@ describe("Signal RPC", () => {
               jsonrpc: "2.0",
               result: { version: "0.12.0" },
               id: "1",
-            }),
+            })
           ),
       });
 
@@ -457,7 +424,7 @@ describe("Signal RPC", () => {
               jsonrpc: "2.0",
               result: accounts,
               id: "1",
-            }),
+            })
           ),
       });
 
@@ -485,7 +452,7 @@ describe("Signal RPC", () => {
               jsonrpc: "2.0",
               result: contacts,
               id: "1",
-            }),
+            })
           ),
       });
 
@@ -514,7 +481,7 @@ describe("Signal RPC", () => {
               jsonrpc: "2.0",
               result: groups,
               id: "1",
-            }),
+            })
           ),
       });
 
@@ -541,7 +508,7 @@ describe("Signal RPC", () => {
           recipients: ["+0987654321"],
           message: "Hello!",
         },
-        { baseUrl: "http://localhost:8080" },
+        { baseUrl: "http://localhost:8080" }
       );
 
       const body = JSON.parse(mockFetch.mock.calls[0][1].body);
@@ -564,7 +531,7 @@ describe("Signal RPC", () => {
           groupId: "group123",
           message: "Hello group!",
         },
-        { baseUrl: "http://localhost:8080" },
+        { baseUrl: "http://localhost:8080" }
       );
 
       const body = JSON.parse(mockFetch.mock.calls[0][1].body);
@@ -588,7 +555,7 @@ describe("Signal RPC", () => {
           message: "Check this out!",
           attachments: ["/path/to/image.jpg"],
         },
-        { baseUrl: "http://localhost:8080" },
+        { baseUrl: "http://localhost:8080" }
       );
 
       const body = JSON.parse(mockFetch.mock.calls[0][1].body);
@@ -610,7 +577,7 @@ describe("Signal RPC", () => {
           targetAuthor: "+0987654321",
           targetTimestamp: 1704067200000,
         },
-        { baseUrl: "http://localhost:8080" },
+        { baseUrl: "http://localhost:8080" }
       );
 
       const body = JSON.parse(mockFetch.mock.calls[0][1].body);
@@ -638,7 +605,7 @@ describe("Signal RPC", () => {
           targetTimestamp: 1704067200000,
           remove: true,
         },
-        { baseUrl: "http://localhost:8080" },
+        { baseUrl: "http://localhost:8080" }
       );
 
       const body = JSON.parse(mockFetch.mock.calls[0][1].body);
@@ -657,7 +624,7 @@ describe("Signal RPC", () => {
           account: "+1234567890",
           recipient: "+0987654321",
         },
-        { baseUrl: "http://localhost:8080" },
+        { baseUrl: "http://localhost:8080" }
       );
 
       const body = JSON.parse(mockFetch.mock.calls[0][1].body);
@@ -679,7 +646,7 @@ describe("Signal RPC", () => {
           recipient: "+0987654321",
           stop: true,
         },
-        { baseUrl: "http://localhost:8080" },
+        { baseUrl: "http://localhost:8080" }
       );
 
       const body = JSON.parse(mockFetch.mock.calls[0][1].body);
@@ -696,7 +663,7 @@ describe("Signal RPC", () => {
           account: "+1234567890",
           groupId: "group123",
         },
-        { baseUrl: "http://localhost:8080" },
+        { baseUrl: "http://localhost:8080" }
       );
 
       const body = JSON.parse(mockFetch.mock.calls[0][1].body);
@@ -716,7 +683,7 @@ describe("Signal RPC", () => {
           recipient: "+0987654321",
           targetTimestamp: 1704067200000,
         },
-        { baseUrl: "http://localhost:8080" },
+        { baseUrl: "http://localhost:8080" }
       );
 
       const body = JSON.parse(mockFetch.mock.calls[0][1].body);
@@ -739,7 +706,7 @@ describe("Signal RPC", () => {
           recipient: "+0987654321",
           targetTimestamp: 1704067300000,
         },
-        { baseUrl: "http://localhost:8080" },
+        { baseUrl: "http://localhost:8080" }
       );
 
       const body = JSON.parse(mockFetch.mock.calls[0][1].body);
