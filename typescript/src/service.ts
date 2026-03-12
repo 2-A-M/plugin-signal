@@ -35,14 +35,18 @@ const getMessageService = (runtime: IAgentRuntime): MessageService | null => {
 import {
   getSignalContactDisplayName,
   type ISignalService,
+  isValidUuid,
   MAX_SIGNAL_MESSAGE_LENGTH,
   normalizeE164,
   SIGNAL_SERVICE_NAME,
+  type SignalAttachment,
   type SignalContact,
   SignalEventTypes,
   type SignalGroup,
   type SignalMessage,
   type SignalMessageSendOptions,
+  type SignalQuote,
+  type SignalReactionInfo,
   type SignalSettings,
 } from "./types";
 
@@ -58,7 +62,8 @@ class SignalApiClient {
   private async request<T>(
     method: string,
     endpoint: string,
-    body?: Record<string, unknown>
+    body?: Record<string, unknown>,
+    allowEmptyResponse = false
   ): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
     const options: RequestInit = {
@@ -80,7 +85,15 @@ class SignalApiClient {
     }
 
     const text = await response.text();
-    return text ? JSON.parse(text) : ({} as T);
+    if (!text) {
+      if (allowEmptyResponse) return {} as T;
+      throw new Error(`Signal API returned empty response for ${method} ${endpoint}`);
+    }
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      throw new Error(`Signal API returned invalid JSON: ${text.slice(0, 200)}`);
+    }
   }
 
   async sendMessage(
@@ -137,7 +150,7 @@ class SignalApiClient {
       target_author: targetAuthor,
       timestamp: targetTimestamp,
       remove,
-    });
+    }, true);
   }
 
   async getContacts(): Promise<SignalContact[]> {
@@ -167,14 +180,14 @@ class SignalApiClient {
     await this.request("PUT", `/v1/typing-indicator/${this.accountNumber}`, {
       recipient,
       stop,
-    });
+    }, true);
   }
 
   async setProfile(name: string, about?: string): Promise<void> {
     await this.request("PUT", `/v1/profiles/${this.accountNumber}`, {
       name,
       about: about || "",
-    });
+    }, true);
   }
 
   async getIdentities(): Promise<
@@ -192,7 +205,7 @@ class SignalApiClient {
   ): Promise<void> {
     await this.request("PUT", `/v1/identities/${this.accountNumber}/trust/${number}`, {
       trust_level: trustLevel,
-    });
+    }, true);
   }
 }
 
@@ -347,18 +360,73 @@ export class SignalService extends Service implements ISignalService {
     }
   }
 
+  /**
+   * Unwraps signal-cli REST API envelope format into a flat SignalMessage.
+   *
+   * signal-cli returns `{envelope:{source, sourceNumber, sourceName, dataMessage:{message,...}}}`
+   * but the plugin expects flat `{sender, message, timestamp, ...}` objects.
+   */
+  static unwrapEnvelope(raw: Record<string, unknown>): SignalMessage | null {
+    if (!raw || !("envelope" in raw)) return raw as unknown as SignalMessage;
+
+    const env = raw.envelope as Record<string, unknown>;
+    const dm = (env.dataMessage || {}) as Record<string, unknown>;
+    const groupInfo = dm.groupInfo as Record<string, unknown> | undefined;
+
+    const sender = (env.sourceNumber as string) || (env.source as string);
+    const timestamp = (dm.timestamp as number) || (env.timestamp as number);
+
+    // Both sender and timestamp are required to produce a usable message.
+    if (!sender || !timestamp) return null;
+
+    return {
+      sender,
+      senderUuid: env.source as string | undefined,
+      message: dm.message as string | undefined,
+      timestamp,
+      groupId: groupInfo?.groupId as string | undefined,
+      attachments: (dm.attachments as SignalAttachment[]) || [],
+      reaction: dm.reaction as SignalReactionInfo | undefined,
+      expiresInSeconds: (dm.expiresInSeconds as number) || 0,
+      viewOnce: (dm.viewOnce as boolean) || false,
+      quote: dm.quote as SignalQuote | undefined,
+    };
+  }
+
   private async pollMessages(): Promise<void> {
     if (!this.client || this.isPolling) return;
 
     this.isPolling = true;
 
-    const messages = await this.client.receive();
+    try {
+      const rawMessages = (await this.client.receive()) || [];
 
-    for (const msg of messages) {
-      await this.handleIncomingMessage(msg);
+      for (const raw of rawMessages) {
+        try {
+          const msg = SignalService.unwrapEnvelope(raw as unknown as Record<string, unknown>);
+          if (!msg) {
+            this.runtime.logger.warn(
+              { src: "plugin:signal" },
+              "Skipping malformed envelope (missing sender or timestamp)"
+            );
+            continue;
+          }
+          await this.handleIncomingMessage(msg);
+        } catch (msgErr) {
+          this.runtime.logger.error(
+            { src: "plugin:signal", error: String(msgErr) },
+            "Error handling incoming message"
+          );
+        }
+      }
+    } catch (err) {
+      this.runtime.logger.error(
+        { src: "plugin:signal", error: String(err) },
+        "Error polling messages"
+      );
+    } finally {
+      this.isPolling = false;
     }
-
-    this.isPolling = false;
   }
 
   private async handleIncomingMessage(msg: SignalMessage): Promise<void> {
@@ -369,7 +437,7 @@ export class SignalService extends Service implements ISignalService {
     }
 
     // Skip if no message content
-    if (!msg.message && msg.attachments.length === 0) {
+    if (!msg.message && (!msg.attachments || msg.attachments.length === 0)) {
       return;
     }
 
@@ -380,12 +448,29 @@ export class SignalService extends Service implements ISignalService {
       return;
     }
 
+    // Ensure entity, room, and world exist before creating memories.
+    // Without this, the DB insert fails because the foreign keys don't exist.
+    const entityId = this.getEntityId(msg.sender);
+    const roomId = await this.getRoomId(msg.sender, msg.groupId);
+    const worldId = createUniqueUuid(this.runtime, "signal-world");
+    const contact = this.contactCache.get(msg.sender);
+    const displayName = contact ? getSignalContactDisplayName(contact) : msg.sender;
+
+    await this.runtime.ensureConnection({
+      entityId,
+      roomId,
+      worldId,
+      worldName: "Signal",
+      userName: displayName,
+      name: displayName,
+      source: "signal",
+      type: isGroupMessage ? ChannelType.GROUP : ChannelType.DM,
+      channelId: msg.groupId || msg.sender,
+    });
+
     // Build memory from message
     const memory = await this.buildMemoryFromMessage(msg);
     if (!memory) return;
-
-    // Get or create room
-    const room = await this.ensureRoomExists(msg.sender, msg.groupId);
 
     // Store the memory
     await this.runtime.createMemory(memory, "messages");
@@ -395,6 +480,17 @@ export class SignalService extends Service implements ISignalService {
       runtime: this.runtime,
       source: "signal",
     });
+
+    // Get the room for processMessage; fall back to ensureRoomExists if
+    // getRoom returns null (e.g. race condition after ensureConnection).
+    let room = await this.runtime.getRoom(roomId);
+    if (!room) {
+      this.runtime.logger.warn(
+        { src: "plugin:signal", roomId, sender: msg.sender },
+        "Room not found after ensureConnection, creating via ensureRoomExists"
+      );
+      room = await this.ensureRoomExists(msg.sender, msg.groupId);
+    }
 
     // Process the message through the agent
     await this.processMessage(memory, room, msg.sender, msg.groupId);
@@ -461,7 +557,7 @@ export class SignalService extends Service implements ISignalService {
     const displayName = contact ? getSignalContactDisplayName(contact) : msg.sender;
 
     // Extract media from attachments
-    const media: Media[] = msg.attachments.map((att) => ({
+    const media: Media[] = (msg.attachments || []).map((att) => ({
       id: att.id,
       url: `signal://attachment/${att.id}`,
       title: att.filename || att.id,
@@ -540,8 +636,11 @@ export class SignalService extends Service implements ISignalService {
       throw new Error("Signal client not initialized");
     }
 
-    // Normalize recipient number
-    const normalizedRecipient = normalizeE164(recipient);
+    // signal-cli may identify senders by UUID instead of phone number.
+    // Accept both UUID and E.164 formats.
+    const normalizedRecipient = isValidUuid(recipient)
+      ? recipient
+      : normalizeE164(recipient);
     if (!normalizedRecipient) {
       throw new Error(`Invalid recipient number: ${recipient}`);
     }
@@ -550,8 +649,10 @@ export class SignalService extends Service implements ISignalService {
     const messages = this.splitMessage(text);
     let lastTimestamp = 0;
 
-    for (const msg of messages) {
-      const result = await this.client.sendMessage(normalizedRecipient, msg, options);
+    for (let i = 0; i < messages.length; i++) {
+      // Only send attachments/quote with the first chunk
+      const chunkOptions = i === 0 ? options : undefined;
+      const result = await this.client.sendMessage(normalizedRecipient, messages[i], chunkOptions);
       lastTimestamp = result.timestamp;
     }
 
@@ -571,8 +672,10 @@ export class SignalService extends Service implements ISignalService {
     const messages = this.splitMessage(text);
     let lastTimestamp = 0;
 
-    for (const msg of messages) {
-      const result = await this.client.sendGroupMessage(groupId, msg, options);
+    for (let i = 0; i < messages.length; i++) {
+      // Only send attachments with the first chunk
+      const chunkOptions = i === 0 ? options : undefined;
+      const result = await this.client.sendGroupMessage(groupId, messages[i], chunkOptions);
       lastTimestamp = result.timestamp;
     }
 
